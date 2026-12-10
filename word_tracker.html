@@ -74,10 +74,10 @@ h2{font-size:18px;margin:0 0 8px}
 .wwrap{margin-top:10px}.wboard{display:block;width:100%;height:clamp(160px,30vh,260px);border:3px solid #c3d3ee;border-radius:16px;background:#fff;touch-action:none;cursor:crosshair}.sbtn.clr{background:#94a3b8;font-size:16px;padding:8px 22px;margin:0 0 8px}@media (max-width:600px){#s{padding:10px}.scard{padding:14px}.scard .sen{margin:0 0 6px}.scard .hint{font-size:17px;margin-top:4px}.scard .emo{font-size:56px}}
 .pop{animation:pop .6s}@keyframes pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.2);opacity:1}100%{transform:scale(1)}}
 .mboard{position:relative;display:flex;justify-content:space-between;margin-top:8px}
-.mcol{display:flex;flex-direction:column;gap:11px;width:clamp(130px,38vw,300px)}
+.mcol{display:flex;flex-direction:column;gap:11px;width:32%;max-width:240px;min-width:96px}
 .mtitle{text-align:center;font-size:14px;font-weight:800;padding:4px 0;border-radius:999px}.mtitle.en{color:#2D63C8;background:#DCEBFF}.mtitle.kr{color:#C23A78;background:#FFDDEC}
-.mcard{position:relative;background:linear-gradient(135deg,var(--c1),var(--c2));border:3px solid var(--bd);border-radius:16px;min-height:54px;padding:6px 10px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#2B2350;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:0 4px 10px rgba(150,120,220,.2);overflow-wrap:anywhere;text-align:center}
-.mcard.en{font-size:clamp(15px,2.8vw,20px)}.mcard.kr{font-size:clamp(16px,3vw,22px)}
+.mcard{position:relative;background:linear-gradient(135deg,var(--c1),var(--c2));border:3px solid var(--bd);border-radius:16px;min-height:54px;padding:6px 6px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#2B2350;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:0 4px 10px rgba(150,120,220,.2);overflow-wrap:anywhere;text-align:center}
+.mcard.en{font-size:clamp(14px,2.6vw,19px)}.mcard.kr{font-size:clamp(15px,2.8vw,21px)}
 .mcard.sel{transform:scale(1.05);box-shadow:0 0 0 3px #fff,0 0 0 6px var(--bd)}
 .mcard.ok{cursor:default;opacity:.85}
 .mcard.bad{border-color:#FF4D6D;animation:shake .4s}
@@ -2525,6 +2525,7 @@ function runStudent(id) {
 
   function drawCard(L) {
     var it = L.items[L.i];
+    var useBoard = L.wm === 'board' || !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
     var typed2 = resp.answers[it.id];
     var inp2 = h('input', { type: 'text', id: 'ans', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', lang: 'ko', placeholder: '한글로 써요' });
     var btn2 = h('button', { class: 'sbtn' }, 'Send');
@@ -2539,8 +2540,8 @@ function runStudent(id) {
       it.e ? h('div', { class: 'emo' }, it.e) : null,
       h('div', { class: 'sen' }, it.en),
       L.revealed && L.cur ? h('div', { class: 'sko pop' }, L.cur.ko) : null,
-      h('div', { class: 'hint' }, L.ph === 'write' ? (L.wm === 'board' ? 'Listen and write it in Korean.' : 'Now write it in Korean.') : 'Say it in Korean.'),
-      L.ph === 'write' ? (L.wm === 'board' ? makeBoard(L.qid + ':' + L.i) : [inp2, btn2]) : null
+      h('div', { class: 'hint' }, L.ph === 'write' ? (useBoard ? 'Listen and write it in Korean.' : 'Now write it in Korean.') : 'Say it in Korean.'),
+      L.ph === 'write' ? (useBoard ? makeBoard(L.qid + ':' + L.i) : [inp2, btn2]) : null
     ]);
   }
 
