@@ -2525,7 +2525,6 @@ function runStudent(id) {
 
   function drawCard(L) {
     var it = L.items[L.i];
-    var useBoard = L.wm === 'board' || !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
     var typed2 = resp.answers[it.id];
     var inp2 = h('input', { type: 'text', id: 'ans', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', lang: 'ko', placeholder: '한글로 써요' });
     var btn2 = h('button', { class: 'sbtn' }, 'Send');
@@ -2540,8 +2539,8 @@ function runStudent(id) {
       it.e ? h('div', { class: 'emo' }, it.e) : null,
       h('div', { class: 'sen' }, it.en),
       L.revealed && L.cur ? h('div', { class: 'sko pop' }, L.cur.ko) : null,
-      h('div', { class: 'hint' }, L.ph === 'write' ? (useBoard ? 'Listen and write it in Korean.' : 'Now write it in Korean.') : 'Say it in Korean.'),
-      L.ph === 'write' ? (useBoard ? makeBoard(L.qid + ':' + L.i) : [inp2, btn2]) : null
+      h('div', { class: 'hint' }, L.ph === 'write' ? (L.wm === 'board' ? 'Listen and write it in Korean.' : 'Now write it in Korean.') : 'Say it in Korean.'),
+      L.ph === 'write' ? (L.wm === 'board' ? makeBoard(L.qid + ':' + L.i) : [inp2, btn2]) : null
     ]);
   }
 
