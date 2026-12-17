@@ -2503,7 +2503,7 @@ function runStudent(id) {
   }
 
   var boards = {};
-  function makeBoard(key) {
+  function makeBoard(key, itemId) {
     if (boards[key]) return boards[key].wrap;
     var cv = h('canvas', { class: 'wboard' }), ctx = null, on = false, lx = 0, ly = 0, ratio = window.devicePixelRatio || 1;
     var wrap = h('div', { class: 'wwrap' });
@@ -2515,10 +2515,21 @@ function runStudent(id) {
     function pt(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
     cv.addEventListener('pointerdown', function (e) { size(); on = true; var p = pt(e); lx = p[0]; ly = p[1]; try { cv.setPointerCapture(e.pointerId); } catch (x) {} ctx.beginPath(); ctx.arc(lx, ly, 3, 0, 6.3); ctx.fillStyle = '#1e2a5a'; ctx.fill(); e.preventDefault(); });
     cv.addEventListener('pointermove', function (e) { if (!on) return; var p = pt(e); ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(p[0], p[1]); ctx.stroke(); lx = p[0]; ly = p[1]; e.preventDefault(); });
-    function up() { on = false; }
+    var timer = null;
+    function send() {
+      var qid = resp && resp.qid;
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        if (!resp || resp.qid !== qid || !ctx) return;
+        var small = document.createElement('canvas'); small.width = 500; small.height = Math.max(1, Math.round(500 * cv.height / cv.width));
+        var c = small.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, small.width, small.height); c.drawImage(cv, 0, 0, small.width, small.height);
+        resp.draws = resp.draws || {}; resp.draws[itemId] = small.toDataURL('image/png'); saveResp();
+      }, 400);
+    }
+    function up() { if (on) send(); on = false; }
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     var clr = h('button', { class: 'sbtn clr' }, 'Clear');
-    clr.addEventListener('click', function () { size(); ctx.clearRect(0, 0, cv.width, cv.height); });
+    clr.addEventListener('click', function () { size(); ctx.clearRect(0, 0, cv.width, cv.height); send(); });
     wrap.appendChild(clr); wrap.appendChild(cv);
     boards[key] = { wrap: wrap };
     return wrap;
@@ -2541,7 +2552,7 @@ function runStudent(id) {
       h('div', { class: 'sen' }, it.en),
       L.revealed && L.cur ? h('div', { class: 'sko pop' }, L.cur.ko) : null,
       h('div', { class: 'hint' }, L.ph === 'write' ? (L.wm === 'board' ? 'Listen and write it in Korean.' : 'Now write it in Korean.') : 'Say it in Korean.'),
-      L.ph === 'write' ? (L.wm === 'board' ? makeBoard(L.qid + ':' + L.i) : [inp2, btn2]) : null
+      L.ph === 'write' ? (L.wm === 'board' ? makeBoard(L.qid + ':' + L.i, it.id) : [inp2, btn2]) : null
     ]);
   }
 
@@ -2770,7 +2781,7 @@ function runTeacher() {
       var q = S.quiz, sid = S.cur, st = cur();
       sGet('w:resp:' + sid).then(function (r) {
         if (!S.quiz || S.quiz.qid !== q.qid || !r || r.qid !== q.qid) return;
-        var sig = JSON.stringify([r.mg, r.mistakes, r.missed, r.answers, r.fills]);
+        var sig = JSON.stringify([r.mg, r.mistakes, r.missed, r.answers, r.fills, r.draws]);
         if (sig === S.respSig) return;
         S.respSig = sig; S.resp = r; q.matchMistakes = r.mistakes || 0; q.matchMissed = r.missed || [];
         q.items.forEach(function (it) {
@@ -2879,9 +2890,11 @@ function runTeacher() {
     var segs = h('div', { class: 'segs', 'aria-hidden': 'true' }, q.items.map(function (x, i) { return h('i', { class: 'seg' + (i < q.i ? ' on' : '') + (i === q.i ? ' cur' : '') }); }));
     var typed = S.resp && S.resp.answers ? S.resp.answers[it.id] : null;
     var wr = q.phase === 'write';
+    var drawn = S.resp && S.resp.draws ? S.resp.draws[it.id] : null;
+    if (typeof drawn !== 'string' || drawn.indexOf('data:image/png') !== 0) drawn = null;
     var missedHere = q.matchMissed && q.matchMissed.indexOf(it.id) >= 0;
     var body = [h('div', { class: 'en' }, (w.e ? w.e + ' ' : '') + w.en), missedHere ? h('div', { class: 'wrong' }, '줄긋기에서 틀렸던 단어') : null,
-      !wr ? null : h('div', null, h('span', { class: 'muted' }, '학생이 쓴 답'), h('div', { class: 'typed' }, typed != null ? typed : (st.wmode === 'board' ? '(칠판에 쓰는 중, 학생 화면 확인)' : '(아직 없음)'))),
+      !wr ? null : h('div', null, h('span', { class: 'muted' }, '학생이 쓴 답'), st.wmode === 'board' && drawn ? h('img', { src: drawn, alt: '학생이 손으로 쓴 답', style: 'display:block;width:100%;max-width:500px;border:2px solid var(--line);border-radius:12px;background:#fff' }) : h('div', { class: 'typed' }, typed != null ? typed : '(아직 없음)')),
       q.revealed ? h('div', { class: 'ko' }, w.ko) : h('div', { class: 'hid' }, '한국어 가림')];
     var marks = h('div', { class: 'list' }, q.phase === 'speak' ? markRow('말하기', it, 's') : markRow('쓰기', it, 'w'));
     var ready = q.phase === 'speak' ? it.s !== null : it.w !== null;
