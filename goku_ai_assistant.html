@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 조수 · AI Assistant</title>
+<style>
+  :root{
+    --navy:#2e3e73; --soft:#6c7bb5; --purple:#8f86e0; --blue:#5b8def; --pink:#f0a58f;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+    color:var(--navy);
+    background:linear-gradient(160deg,#b9c9fb 0%,#d9d2f4 55%,#f6d6e4 100%);
+    display:flex;align-items:center;justify-content:center;
+    min-height:100vh;padding:2vh 2vw;
+  }
+  main{
+    width:min(1100px,96vw);
+    background:rgba(255,255,255,.92);
+    border-radius:28px;
+    box-shadow:0 18px 50px rgba(70,80,150,.25);
+    padding:clamp(18px,3vw,36px);
+    display:flex;flex-direction:column;gap:clamp(12px,2vh,22px);
+  }
+  header{display:flex;align-items:center;gap:14px}
+  .logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--blue),var(--purple));display:flex;align-items:center;justify-content:center}
+  header h1{font-size:clamp(20px,2.4vw,28px);font-weight:800}
+  header h1 small{font-size:.55em;font-weight:600;color:var(--soft);margin-left:8px}
+  .case{background:#eef1fc;border-radius:16px;padding:12px 18px;display:flex;flex-direction:column;gap:2px}
+  .case b{font-size:clamp(16px,1.9vw,22px)}
+  .case span{color:var(--soft);font-size:clamp(12px,1.3vw,15px)}
+  #stage{position:relative;height:clamp(220px,38vh,340px);border-radius:20px;background:linear-gradient(180deg,#f7f8ff,#eef0fb);overflow:hidden}
+  .chip{
+    position:absolute;padding:8px 16px;border-radius:999px;background:#fff;border:2px solid #cfd6f5;
+    font-weight:700;font-size:clamp(15px,1.8vw,21px);color:var(--navy);
+    transition:left .7s ease, top .7s ease, transform .7s ease, opacity .6s ease;
+    box-shadow:0 4px 12px rgba(90,100,170,.15);white-space:nowrap;
+  }
+  #status{
+    position:absolute;left:0;right:0;bottom:14px;text-align:center;font-weight:700;
+    font-size:clamp(14px,1.7vw,20px);color:var(--soft);
+  }
+  #status small{display:block;font-weight:500;font-size:.78em;margin-top:2px}
+  .dots::after{content:"";animation:dots 1.2s steps(4,end) infinite}
+  @keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+
+  #result{display:none;flex-direction:column;align-items:center;gap:clamp(10px,2vh,18px);text-align:center;padding:6px 0}
+  #result .label{font-size:clamp(13px,1.5vw,17px);font-weight:800;color:var(--purple);letter-spacing:.04em}
+  #sentence{display:flex;flex-wrap:wrap;justify-content:center;gap:.35em .45em;font-size:clamp(28px,4.2vw,50px);font-weight:800;line-height:1.35}
+  .tok{opacity:0;transform:translateY(14px) scale(.9);transition:opacity .35s ease, transform .35s ease}
+  .tok.on{opacity:1;transform:none}
+  #english{font-size:clamp(14px,1.7vw,20px);color:var(--soft);opacity:0;transition:opacity .6s ease}
+  #english.on{opacity:1}
+  #buttons{display:flex;gap:18px;opacity:0;transition:opacity .5s ease;margin-top:4px}
+  #buttons.on{opacity:1}
+  button{
+    font:inherit;font-weight:800;font-size:clamp(16px,1.9vw,22px);border:0;border-radius:16px;
+    padding:14px 34px;cursor:pointer;color:#fff;
+  }
+  button small{display:block;font-weight:600;font-size:.62em;opacity:.9;margin-top:2px}
+  #accept{background:linear-gradient(135deg,#4f86ee,#6a9bf5)}
+  #reject{background:linear-gradient(135deg,#9a90e6,#b3a9f0)}
+  button:hover{filter:brightness(1.06)}
+  #msg{display:none;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:clamp(20px,5vh,44px) 10px}
+  #msg .big{font-size:clamp(24px,3.4vw,40px);font-weight:800}
+  #msg .en{color:var(--soft);font-size:clamp(14px,1.7vw,20px)}
+  #msg .go{margin-top:14px;font-size:clamp(18px,2.4vw,28px);font-weight:700;background:#eef1fc;border-radius:16px;padding:14px 26px}
+  #msg .go small{display:block;font-size:.62em;font-weight:500;color:var(--soft);margin-top:2px}
+  .hide{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><circle cx="12" cy="12" r="7" stroke="#fff" stroke-width="2.6"/><path d="M17.5 17.5L24 24" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="#fff"/></svg>
+    </div>
+    <h1>AI 조수<small>AI Assistant</small></h1>
+  </header>
+
+  <div class="case">
+    <b>사건: 오공은 왜 불안하고 외로울까?</b>
+    <span>Case: Why does Goku feel anxious and lonely?</span>
+  </div>
+
+  <section id="stage" aria-live="polite">
+    <div id="status"><span id="statusKo">심문 결과를 분석하고 있습니다</span><span class="dots"></span><small id="statusEn">Analyzing the interview results</small></div>
+  </section>
+
+  <section id="result">
+    <div class="label">결론 · CONCLUSION</div>
+    <div id="sentence"></div>
+    <div id="english">Goku's condition: right now, he likes someone.</div>
+    <div id="buttons">
+      <button id="accept">수락<small>Accept</small></button>
+      <button id="reject">거절<small>Reject</small></button>
+    </div>
+  </section>
+
+  <section id="msg">
+    <div class="big" id="msgKo"></div>
+    <div class="en" id="msgEn"></div>
+    <div class="go" id="msgGo"></div>
+  </section>
+</main>
+
+<script>
+(function(){
+  var KEY='gokuAI_state';
+  var WORDS=['전투','인기','외모','전사','따스함','아이돌','갈증','망상','공상','운명','본능','오공','크리링','하늘','외로움','불안','단서','심문'];
+  var TOKENS=['오공의','상태는','지금','누군가를','좋아하고','있습니다.'];
+  var stage=document.getElementById('stage');
+  var statusEl=document.getElementById('status');
+  var result=document.getElementById('result');
+  var sentence=document.getElementById('sentence');
+  var english=document.getElementById('english');
+  var buttons=document.getElementById('buttons');
+  var accept=document.getElementById('accept');
+  var reject=document.getElementById('reject');
+  var msg=document.getElementById('msg');
+
+  function store(get,val){
+    try{
+      if(get==='get'){var v=JSON.parse(localStorage.getItem(KEY)||'null');return v&&(Date.now()-v.t<30*60*1000)?v:null}
+      if(get==='set')localStorage.setItem(KEY,JSON.stringify({state:val,t:Date.now()}));
+      if(get==='clear')localStorage.removeItem(KEY);
+    }catch(e){return null}
+  }
+
+  // Teacher reset: press R
+  document.addEventListener('keydown',function(e){
+    if(e.key==='r'||e.key==='R'){store('clear');location.reload()}
+  });
+
+  var saved=store('get');
+  var second=!!(saved&&saved.state==='rejected');
+  if(second){
+    document.getElementById('statusKo').textContent='추가 정보를 확인하고 있습니다';
+    document.getElementById('statusEn').textContent='Checking the new information';
+    reject.classList.add('hide');
+  }
+
+  // chips
+  var chips=[];
+  WORDS.forEach(function(w){
+    var c=document.createElement('div');c.className='chip';c.textContent=w;
+    stage.insertBefore(c,statusEl);chips.push(c);
+  });
+  function place(c){
+    var sw=stage.clientWidth,sh=stage.clientHeight;
+    var x=Math.random()*(sw-c.offsetWidth-20)+10;
+    var y=Math.random()*(sh-c.offsetHeight-70)+10;
+    c.style.left=x+'px';c.style.top=y+'px';
+    c.style.transform='rotate('+(Math.random()*20-10).toFixed(1)+'deg) scale('+(0.9+Math.random()*0.3).toFixed(2)+')';
+  }
+  chips.forEach(function(c){place(c)});
+  var tick=setInterval(function(){
+    chips.forEach(function(c){if(Math.random()<.55)place(c)});
+  },650);
+
+  var shuffleMs=second?2600:4600;
+  setTimeout(function(){
+    clearInterval(tick);
+    // converge
+    var cx=stage.clientWidth/2,cy=(stage.clientHeight-50)/2;
+    chips.forEach(function(c){
+      c.style.left=(cx-c.offsetWidth/2)+'px';c.style.top=(cy-c.offsetHeight/2)+'px';
+      c.style.transform='scale(.4)';c.style.opacity='0';
+    });
+    statusEl.style.opacity='0';statusEl.style.transition='opacity .5s';
+    setTimeout(showResult,900);
+  },shuffleMs);
+
+  function showResult(){
+    stage.classList.add('hide');
+    result.style.display='flex';
+    TOKENS.forEach(function(t,i){
+      var s=document.createElement('span');s.className='tok';s.textContent=t;sentence.appendChild(s);
+      setTimeout(function(){s.classList.add('on')},300+i*450);
+    });
+    var after=300+TOKENS.length*450+300;
+    setTimeout(function(){english.classList.add('on')},after);
+    setTimeout(function(){buttons.classList.add('on')},after+500);
+  }
+
+  function showMessage(ko,en,go,goEn){
+    result.style.display='none';
+    msg.style.display='flex';
+    document.getElementById('msgKo').textContent=ko;
+    document.getElementById('msgEn').textContent=en;
+    var g=document.getElementById('msgGo');g.textContent=go;
+    var s=document.createElement('small');s.textContent=goEn;g.appendChild(s);
+  }
+
+  accept.addEventListener('click',function(){
+    store('clear');
+    showMessage('결론이 저장되었습니다.','Conclusion saved.',
+      '이 문장을 기억하고 슬라이드로 돌아가세요.','Remember this sentence. Go back to the slides.');
+  });
+  reject.addEventListener('click',function(){
+    store('set','rejected');
+    showMessage('정보가 부족합니다.','Not enough information.',
+      '심문 결과를 다시 넣어 주세요.','Please add more interview results, then open me again. Close this tab and go back to the slides.');
+  });
+})();
+</script>
+</body>
+</html>
