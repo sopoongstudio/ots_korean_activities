@@ -62,7 +62,6 @@
   }
   button small{display:block;font-weight:600;font-size:.62em;opacity:.9;margin-top:2px}
   #accept{background:linear-gradient(135deg,#4f86ee,#6a9bf5)}
-  #reject{background:linear-gradient(135deg,#9a90e6,#b3a9f0)}
   button:hover{filter:brightness(1.06)}
   #msg{display:none;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:clamp(20px,5vh,44px) 10px}
   #msg .big{font-size:clamp(24px,3.4vw,40px);font-weight:800}
@@ -98,7 +97,6 @@
     <div id="english">Goku likes someone right now.</div>
     <div id="buttons">
       <button id="accept">수락<small>Accept</small></button>
-      <button id="reject">거절<small>Reject</small></button>
     </div>
   </section>
 
@@ -123,7 +121,6 @@
   var english=document.getElementById('english');
   var buttons=document.getElementById('buttons');
   var accept=document.getElementById('accept');
-  var reject=document.getElementById('reject');
   var msg=document.getElementById('msg');
 
   function store(get,val){
@@ -139,13 +136,7 @@
     if(e.key==='r'||e.key==='R'){store('clear');location.reload()}
   });
 
-  var saved=store('get');
-  var second=!!(saved&&saved.state==='rejected');
-  if(second){
-    document.getElementById('statusKo').textContent='추가 정보를 확인하고 있습니다';
-    document.getElementById('statusEn').textContent='Checking the new information';
-    reject.classList.add('hide');
-  }
+  var second=false;
 
   // chips
   var chips=[];
@@ -210,11 +201,6 @@
     store('clear');
     showMessage('결론이 저장되었습니다.','Conclusion saved.',
       '이 문장을 기억하고 슬라이드로 돌아가세요.','Remember this sentence. Go back to the slides.');
-  });
-  reject.addEventListener('click',function(){
-    store('set','rejected');
-    showMessage('정보가 부족합니다.','Not enough information.',
-      '심문 결과를 다시 넣어 주세요.','Please add more interview results, then open me again.');
   });
 })();
 </script>
